@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notícias de Portugal</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+        header {
+            background: linear-gradient(135deg, #1a5276, #2e86c1);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        header h1 { font-size: 1.8rem; font-weight: 700; }
+        header p { opacity: 0.8; margin-top: 0.3rem; }
+
+        .categories {
+            display: flex;
+            gap: 0.5rem;
+            padding: 1rem 2rem;
+            overflow-x: auto;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .categories a {
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            text-decoration: none;
+            color: #555;
+            background: #f0f0f0;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .categories a:hover, .categories a.active {
+            background: #2e86c1;
+            color: white;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+        }
+
+        .article {
+            background: white;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            transition: transform 0.2s;
+        }
+        .article:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+        .article a {
+            display: flex;
+            text-decoration: none;
+            color: inherit;
+        }
+        .article img {
+            width: 200px;
+            min-height: 130px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+        .article .content {
+            padding: 1rem 1.2rem;
+            flex: 1;
+        }
+        .article .meta {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 0.4rem;
+        }
+        .article .meta .cat {
+            background: #e8f4fd;
+            color: #2e86c1;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+        .article h2 {
+            font-size: 1.1rem;
+            line-height: 1.4;
+            margin-bottom: 0.4rem;
+        }
+        .article p {
+            font-size: 0.9rem;
+            color: #666;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 2rem 0;
+        }
+        .pagination a, .pagination span {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #2e86c1;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .pagination span.current {
+            background: #2e86c1;
+            color: white;
+        }
+
+        .no-image {
+            width: 200px;
+            min-height: 130px;
+            background: linear-gradient(135deg, #e8f4fd, #d4e6f1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 600px) {
+            .article a { flex-direction: column; }
+            .article img, .no-image { width: 100%; min-height: 180px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🇵🇹 Notícias de Portugal</h1>
+        <p>Últimas notícias de fontes portuguesas</p>
+    </header>
+
+    <nav class="categories">
+        <a href="/" class="{% if not current_category %}active{% endif %}">Todas</a>
+        {% for cat in categories %}
+            <a href="?category={{ cat }}"
+               class="{% if current_category == cat %}active{% endif %}">{{ cat }}</a>
+        {% endfor %}
+    </nav>
+
+    <div class="container">
+        {% for article in page %}
+        <div class="article">
+            <a href="{{ article.link }}" target="_blank" rel="noopener">
+                {% if article.image_url %}
+                    <img src="{{ article.image_url }}" alt="" loading="lazy">
+                {% else %}
+                    <div class="no-image">📰</div>
+                {% endif %}
+                <div class="content">
+                    <div class="meta">
+                        <span class="cat">{{ article.category }}</span>
+                        &nbsp;·&nbsp;{{ article.source.name }}
+                        {% if article.published_at %}
+                            &nbsp;·&nbsp;{{ article.published_at|date:"d M Y H:i" }}
+                        {% endif %}
+                    </div>
+                    <h2>{{ article.title }}</h2>
+                    {% if article.summary_zh %}
+                        <p style="color:#1a5276; font-weight:500; margin-bottom:4px;">📝 {{ article.summary_zh }}</p>
+                    {% endif %}
+                    <p>{{ article.description }}</p>
+                </div>
+            </a>
+        </div>
+        {% empty %}
+            <p style="text-align:center; padding:3rem; color:#888;">
+                Nenhuma notícia encontrada. Execute <code>python manage.py fetch_news</code> primeiro.
+            </p>
+        {% endfor %}
+
+        {% if page.has_other_pages %}
+        <div class="pagination">
+            {% if page.has_previous %}
+                <a href="?page={{ page.previous_page_number }}{% if current_category %}&category={{ current_category }}{% endif %}">← Anterior</a>
+            {% endif %}
+            <span class="current">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}
+                <a href="?page={{ page.next_page_number }}{% if current_category %}&category={{ current_category }}{% endif %}">Seguinte →</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
